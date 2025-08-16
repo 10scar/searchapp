@@ -1,50 +1,151 @@
-# Welcome to your Expo app 👋
+# 🔍 SearchApp - Buscador de Profesores
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Una aplicación móvil desarrollada con Expo/React Native para buscar y revisar profesores universitarios.
 
-## Get started
+## ✨ Características
 
-1. Install dependencies
+- 📊 **Base de datos SQLite local**: Todos los datos se cargan localmente para búsquedas rápidas
+- 🔍 **Búsqueda instantánea**: Busca profesores por nombre en tiempo real
+- ⭐ **Sistema de calificaciones**: Ve ratings, promedios de notas y recomendaciones
+- 💬 **Reseñas detalladas**: Lee comentarios, pros, contras y dificultad de cada profesor
+- 📱 **Interfaz moderna**: Diseño limpio y fácil de usar
 
-   ```bash
-   npm install
-   ```
+## 🚀 Configuración rápida
 
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
+### 1. Instalar dependencias
 ```bash
-npm run reset-project
+npm install
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+### 2. Configurar la base de datos
+```bash
+npm run setup-db
+```
 
-## Learn more
+Este comando:
+- ✅ Crea una base de datos SQLite local (`assets/database.db`)
+- ✅ Carga automáticamente todos los datos del archivo `sample-data.json`
+- ✅ Configura las tablas `professors` y `reviews`
+- ✅ Optimiza la base de datos para consultas rápidas
 
-To learn more about developing your project with Expo, look at the following resources:
+### 3. Ejecutar la aplicación
+```bash
+npm start
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## 📊 Estadísticas de la base de datos
 
-## Join the community
+Después de ejecutar `npm run setup-db`, tendrás:
+- **1,038 profesores** cargados
+- **9,551 reseñas** disponibles
+- Base de datos de ~3MB para consultas offline
 
-Join our community of developers creating universal apps.
+## 🗄️ Estructura de la base de datos
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+### Tabla `professors`
+```sql
+CREATE TABLE professors (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    average_rating TEXT,
+    grade_average TEXT,
+    num_ratings TEXT NOT NULL,
+    recommendation TEXT
+);
+```
+
+### Tabla `reviews`
+```sql
+CREATE TABLE reviews (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    professor_id INTEGER,
+    course TEXT NOT NULL,
+    semester TEXT NOT NULL,
+    comment_text TEXT,
+    rating TEXT,
+    grade TEXT,
+    pros TEXT,
+    cons TEXT,
+    difficulty TEXT,
+    FOREIGN KEY (professor_id) REFERENCES professors(id)
+);
+```
+
+## 📱 Scripts disponibles
+
+| Comando | Descripción |
+|---------|-------------|
+| `npm start` | Inicia el servidor de desarrollo |
+| `npm run setup-db` | Configura la base de datos SQLite local |
+| `npm run load-data` | Genera el archivo SQL desde el JSON |
+| `npm run android` | Ejecuta en Android |
+| `npm run ios` | Ejecuta en iOS |
+| `npm run web` | Ejecuta en navegador |
+
+## 🔧 Arquitectura
+
+### Componentes principales
+
+- **`database.ts`**: Manejo de la base de datos SQLite
+- **`app/(tabs)/index.tsx`**: Pantalla principal de búsqueda
+- **`app/professor-details.tsx`**: Detalles del profesor
+- **`components/ProfessorCard.tsx`**: Tarjeta de profesor
+- **`components/ReviewCard.tsx`**: Tarjeta de reseña
+
+### Flujo de datos
+
+1. **Inicialización**: La app inicializa la base de datos SQLite
+2. **Carga**: Se cargan los primeros 100 profesores para mejor performance
+3. **Búsqueda**: Las búsquedas se ejecutan contra la base de datos local
+4. **Detalles**: Los comentarios se cargan dinámicamente por profesor
+
+## 🎯 Ventajas del nuevo sistema
+
+### ✅ Antes vs Después
+
+| Antes | Después |
+|-------|---------|
+| ❌ Datos en memoria JSON | ✅ Base de datos SQLite optimizada |
+| ❌ Búsquedas lentas en arrays | ✅ Consultas SQL indexadas |
+| ❌ Toda la data cargada siempre | ✅ Carga bajo demanda |
+| ❌ ~100MB en memoria | ✅ ~3MB en disco |
+
+### 🚀 Beneficios
+
+- **Performance**: Búsquedas instantáneas con índices SQL
+- **Memoria**: Solo carga datos necesarios 
+- **Escalabilidad**: Fácil agregar más profesores
+- **Offline**: Funciona sin conexión a internet
+- **Persistencia**: Los datos se mantienen entre sesiones
+
+## 📦 Dependencias principales
+
+- **expo-sqlite**: Base de datos SQLite nativa
+- **expo-file-system**: Manejo de archivos
+- **expo-asset**: Carga de assets empaquetados
+- **sqlite3**: Para scripts de Node.js
+
+## 🔄 Actualizar datos
+
+Para actualizar los datos de profesores:
+
+1. Modifica el archivo `sample-data.json`
+2. Ejecuta `npm run setup-db` para regenerar la base de datos
+3. La app automáticamente usará los nuevos datos
+
+## 🐛 Troubleshooting
+
+### Base de datos no se carga
+```bash
+# Limpiar y regenerar
+rm -rf assets/database.db
+npm run setup-db
+```
+
+### Error de permisos en Android
+- Asegúrate de que la app tenga permisos de almacenamiento
+- Reinstala la app si es necesario
+
+### Performance lenta
+- La primera carga puede ser lenta mientras se copia la base de datos
+- Las búsquedas posteriores serán instantáneas

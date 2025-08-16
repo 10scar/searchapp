@@ -11,7 +11,7 @@ interface ProfessorCardProps {
 
 const { width } = Dimensions.get('window');
 
-export const ProfessorCard: React.FC<ProfessorCardProps> = ({ professor, onPress }) => {
+const ProfessorCardComponent: React.FC<ProfessorCardProps> = ({ professor, onPress }) => {
   const rating = parseFloat(professor.average_rating) || 0;
   const gradeAverage = parseFloat(professor.grade_average) || 0;
   const recommendation = parseFloat(professor.recommendation.replace('%', '')) || 0;
@@ -187,4 +187,10 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: 'bold',
   },
+});
+
+// Optimizar el componente con React.memo para mejor performance
+export const ProfessorCard = React.memo(ProfessorCardComponent, (prevProps, nextProps) => {
+  // Solo re-renderizar si el ID del profesor cambió
+  return prevProps.professor.id === nextProps.professor.id;
 });

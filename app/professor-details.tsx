@@ -2,15 +2,16 @@ import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React from 'react';
 import {
-    Dimensions,
-    SafeAreaView,
-    ScrollView,
-    StatusBar,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  Dimensions,
+  SafeAreaView,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
+import { AdBanner } from '../components/AdBanner';
 import { ReviewCard } from '../components/ReviewCard';
 import { StarRating } from '../components/StarRating';
 import { Professor } from '../types';
@@ -53,25 +54,44 @@ export default function ProfessorDetailsScreen() {
   const difficulty = getOverallDifficulty();
 
   const getGradeDistribution = () => {
-    const grades = professor.comments.map(review => parseFloat(review.grade));
-    const distribution: { [key: string]: number } = {};
+    const grades = professor.comments
+      .map(review => parseFloat(review.grade))
+      .filter(grade => !isNaN(grade) && grade >= 0 && grade <= 5);
     
-    grades.forEach(grade => {
-      let range;
-      if (grade >= 4.5) range = '4.5-5.0';
-      else if (grade >= 4) range = '4.0-4.5';
-      else if (grade >= 3.5) range = '3.5-4.0';
-      else if (grade >= 3) range = '3.0-3.5';
-      else if (grade >= 2) range = '2.0-3.0';
-      else range = '0-2.0';
+    if (grades.length === 0) return [];
+
+    // Crear grupos de calificaciones de 0 a 5
+    const ranges = [
+      { label: '0-1', min: 0, max: 1, color: '#F44336' },
+      { label: '1-2', min: 1, max: 2, color: '#FF5722' },
+      { label: '2-3', min: 2, max: 3, color: '#FF9800' },
+      { label: '3-4', min: 3, max: 4, color: '#8BC34A' },
+      { label: '4-5', min: 4, max: 5, color: '#4CAF50' }
+    ];
+
+    const distribution = ranges.map(range => {
+      const count = grades.filter(grade => 
+        grade >= range.min && grade < range.max || 
+        (range.max === 5 && grade === 5) // Incluir 5.0 en el último grupo
+      ).length;
       
-      distribution[range] = (distribution[range] || 0) + 1;
+      const percentage = grades.length > 0 ? (count / grades.length) * 100 : 0;
+      
+      return {
+        label: range.label,
+        count,
+        percentage: Math.round(percentage * 10) / 10, // Redondear a 1 decimal
+        color: range.color,
+        maxBarHeight: 60 // Altura máxima de la barra en pixels
+      };
     });
 
-    return Object.entries(distribution).map(([range, count]) => ({
-      grade: range,
-      count,
-      percentage: (count / grades.length) * 100
+    // Encontrar el máximo para normalizar las barras
+    const maxCount = Math.max(...distribution.map(d => d.count));
+    
+    return distribution.map(item => ({
+      ...item,
+      barHeight: maxCount > 0 ? Math.max((item.count / maxCount) * item.maxBarHeight, 2) : 2
     }));
   };
 
@@ -128,27 +148,35 @@ export default function ProfessorDetailsScreen() {
         {professor.comments.length > 0 && (
           <View style={styles.distributionCard}>
             <Text style={styles.sectionTitle}>Distribución de Calificaciones</Text>
-            <View style={styles.gradeDistribution}>
-              {getGradeDistribution().map((item, index) => (
-                <View key={index} style={styles.gradeItem}>
-                  <Text style={styles.gradeLetter}>{item.grade}</Text>
-                  <View style={styles.gradeBar}>
-                    <View 
-                      style={[
-                        styles.gradeBarFill, 
-                        { 
-                          width: `${item.percentage}%`,
-                          backgroundColor: item.grade === 'A' ? '#4CAF50' : 
-                                         item.grade === 'B' ? '#8BC34A' :
-                                         item.grade === 'C' ? '#FF9800' :
-                                         item.grade === 'D' ? '#FF5722' : '#F44336'
-                        }
-                      ]} 
-                    />
+            <Text style={styles.distributionSubtitle}>
+              Total de calificaciones: {professor.comments.filter(c => !isNaN(parseFloat(c.grade))).length}
+            </Text>
+            <View style={styles.chartContainer}>
+              <View style={styles.barsContainer}>
+                {getGradeDistribution().map((item, index) => (
+                  <View key={index} style={styles.barGroup}>
+                    <View style={styles.barWrapper}>
+                      <View 
+                        style={[
+                          styles.bar, 
+                          { 
+                            height: item.barHeight,
+                            backgroundColor: item.color
+                          }
+                        ]} 
+                      />
+                      <Text style={styles.barCount}>{item.count}</Text>
+                      {item.percentage > 0 && (
+                        <Text style={styles.barPercentage}>{item.percentage}%</Text>
+                      )}
+                    </View>
+                    <Text style={styles.barLabel}>{item.label}</Text>
                   </View>
-                  <Text style={styles.gradeCount}>{item.count}</Text>
-                </View>
-              ))}
+                ))}
+              </View>
+              <View style={styles.xAxis}>
+                <Text style={styles.axisLabel}>Escala de calificaciones (0-5)</Text>
+              </View>
             </View>
           </View>
         )}
@@ -170,6 +198,9 @@ export default function ProfessorDetailsScreen() {
           )}
         </View>
       </ScrollView>
+      
+      {/* Banner publicitario - pequeño y no intrusivo */}
+      <AdBanner style={styles.adBannerContainer} />
     </SafeAreaView>
   );
 }
@@ -304,38 +335,69 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: 'bold',
     color: '#333',
-    marginBottom: 16,
+    marginBottom: 8,
   },
-  gradeDistribution: {
-    gap: 12,
-  },
-  gradeItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  gradeLetter: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#333',
-    width: 20,
-  },
-  gradeBar: {
-    flex: 1,
-    height: 8,
-    backgroundColor: '#e9ecef',
-    borderRadius: 4,
-    overflow: 'hidden',
-  },
-  gradeBarFill: {
-    height: '100%',
-    borderRadius: 4,
-  },
-  gradeCount: {
+  distributionSubtitle: {
     fontSize: 14,
     color: '#666',
-    width: 20,
-    textAlign: 'right',
+    marginBottom: 20,
+  },
+  chartContainer: {
+    alignItems: 'center',
+  },
+  barsContainer: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-around',
+    width: '100%',
+    height: 100,
+    marginBottom: 16,
+    paddingHorizontal: 10,
+  },
+  barGroup: {
+    flex: 1,
+    alignItems: 'center',
+    maxWidth: 60,
+  },
+  barWrapper: {
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    height: 80,
+    marginBottom: 8,
+  },
+  bar: {
+    width: 24,
+    borderRadius: 4,
+    minHeight: 2,
+    marginBottom: 4,
+  },
+  barCount: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: '#333',
+    marginBottom: 2,
+  },
+  barPercentage: {
+    fontSize: 10,
+    color: '#666',
+  },
+  barLabel: {
+    fontSize: 12,
+    color: '#333',
+    fontWeight: '500',
+    textAlign: 'center',
+  },
+  xAxis: {
+    borderTopWidth: 1,
+    borderTopColor: '#e9ecef',
+    paddingTop: 8,
+    width: '100%',
+    alignItems: 'center',
+  },
+  axisLabel: {
+    fontSize: 12,
+    color: '#666',
+    fontStyle: 'italic',
   },
   reviewsSection: {
     marginBottom: 20,
@@ -349,5 +411,10 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#666',
     marginTop: 12,
+  },
+  adBannerContainer: {
+    backgroundColor: '#f8f9fa',
+    borderTopWidth: 1,
+    borderTopColor: '#e9ecef',
   },
 });

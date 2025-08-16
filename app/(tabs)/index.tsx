@@ -12,9 +12,9 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { AdBanner } from '../../components/AdBanner';
 import { ProfessorCard } from '../../components/ProfessorCard';
-import { initDB } from '../../index';
-import { getAllProfessors, searchProfessors } from '../../queries';
+import { database } from '../../database';
 import { Professor } from '../../types';
 
 export default function HomeScreen() {
@@ -22,6 +22,7 @@ export default function HomeScreen() {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [searching, setSearching] = useState(false);
+  const [stats, setStats] = useState({ totalProfessors: 0, totalReviews: 0 });
   const router = useRouter();
 
   useEffect(() => {
@@ -30,10 +31,17 @@ export default function HomeScreen() {
 
   const initializeApp = async () => {
     try {
-      await initDB();
+      // Inicializar la base de datos
+      await database.initialize();
+      
+      // Cargar estadísticas
+      const dbStats = await database.getReviewStats();
+      setStats(dbStats);
+      
+      // Cargar profesores iniciales (primeros 50 para no sobrecargar)
       await loadProfessors();
     } catch (error) {
-      console.error('Error initializing app:', error);
+      console.error('Error inicializando la app:', error);
       Alert.alert('Error', 'No se pudo inicializar la aplicación');
     } finally {
       setLoading(false);
@@ -42,25 +50,76 @@ export default function HomeScreen() {
 
   const loadProfessors = async () => {
     try {
-      const data = await getAllProfessors();
-      setProfessors(data);
+      // Cargar los primeros 10 profesores (optimizado)
+      const data = await database.getAllProfessors();
+      
+      // Convertir a formato esperado por ProfessorCard
+      const professorsWithComments = await Promise.all(
+        data.map(async (prof) => {
+          const reviews = await database.getReviewsForProfessor(prof.id);
+          return {
+            ...prof,
+            comments: reviews.map(review => ({
+              course: review.course,
+              semester: review.semester,
+              text: review.comment_text,
+              rating: review.rating,
+              grade: review.grade,
+              pros: review.pros,
+              cons: review.cons,
+              difficulty: review.difficulty
+            }))
+          };
+        })
+      );
+      
+      setProfessors(professorsWithComments);
     } catch (error) {
-      console.error('Error loading professors:', error);
+      console.error('Error cargando profesores:', error);
       Alert.alert('Error', 'No se pudieron cargar los profesores');
     }
   };
 
   const handleSearch = async (query: string) => {
     setSearchQuery(query);
+    
+    // Si está vacío, cargar profesores iniciales
     if (query.trim() === '') {
       await loadProfessors();
+      return;
+    }
+    
+    // Solo buscar si tiene al menos 3 caracteres
+    if (query.trim().length < 3) {
+      setProfessors([]); // Limpiar resultados si hay menos de 3 caracteres
       return;
     }
 
     setSearching(true);
     try {
-      const results = await searchProfessors(query);
-      setProfessors(results);
+      const results = await database.searchProfessors(query);
+      
+      // Convertir a formato esperado por ProfessorCard (solo los primeros 10)
+      const professorsWithComments = await Promise.all(
+        results.map(async (prof) => {
+          const reviews = await database.getReviewsForProfessor(prof.id);
+          return {
+            ...prof,
+            comments: reviews.map(review => ({
+              course: review.course,
+              semester: review.semester,
+              text: review.comment_text,
+              rating: review.rating,
+              grade: review.grade,
+              pros: review.pros,
+              cons: review.cons,
+              difficulty: review.difficulty
+            }))
+          };
+        })
+      );
+      
+      setProfessors(professorsWithComments);
     } catch (error) {
       console.error('Error searching professors:', error);
       Alert.alert('Error', 'Error en la búsqueda');
@@ -83,17 +142,34 @@ export default function HomeScreen() {
     />
   );
 
-  const renderEmptyState = () => (
-    <View style={styles.emptyState}>
-      <Ionicons name="school-outline" size={64} color="#ccc" />
-      <Text style={styles.emptyStateText}>
-        {searchQuery ? 'No se encontraron profesores' : 'No hay profesores disponibles'}
-      </Text>
-      <Text style={styles.emptyStateSubtext}>
-        {searchQuery ? 'Intenta con otro término de búsqueda' : 'Ejecuta "npm run load-data" para cargar datos de ejemplo'}
-      </Text>
-    </View>
-  );
+  const renderEmptyState = () => {
+    // Si la búsqueda tiene menos de 3 caracteres
+    if (searchQuery && searchQuery.trim().length > 0 && searchQuery.trim().length < 3) {
+      return (
+        <View style={styles.emptyState}>
+          <Ionicons name="search-outline" size={64} color="#ccc" />
+          <Text style={styles.emptyStateText}>
+            Escribe al menos 3 caracteres
+          </Text>
+          <Text style={styles.emptyStateSubtext}>
+            Para buscar profesores, necesitas escribir al menos 3 caracteres
+          </Text>
+        </View>
+      );
+    }
+
+    return (
+      <View style={styles.emptyState}>
+        <Ionicons name="school-outline" size={64} color="#ccc" />
+        <Text style={styles.emptyStateText}>
+          {searchQuery ? 'No se encontraron profesores' : 'No hay profesores disponibles'}
+        </Text>
+        <Text style={styles.emptyStateSubtext}>
+          {searchQuery ? 'Intenta con otro término de búsqueda' : 'Mostrando los primeros 10 profesores'}
+        </Text>
+      </View>
+    );
+  };
 
   if (loading) {
     return (
@@ -111,13 +187,18 @@ export default function HomeScreen() {
       <View style={styles.header}>
         <Text style={styles.title}>Buscar Profesores</Text>
         <Text style={styles.subtitle}>Encuentra y revisa a tus profesores</Text>
+        <View style={styles.statsContainer}>
+          <Text style={styles.statsText}>
+            📊 {stats.totalProfessors} profesores • 💬 {stats.totalReviews} reseñas
+          </Text>
+        </View>
       </View>
 
       <View style={styles.searchContainer}>
         <Ionicons name="search" size={20} color="#666" style={styles.searchIcon} />
         <TextInput
           style={styles.searchInput}
-          placeholder="Buscar por nombre del profesor..."
+          placeholder="Buscar por nombre (min. 3 caracteres)..."
           value={searchQuery}
           onChangeText={handleSearch}
           autoCapitalize="words"
@@ -134,6 +215,9 @@ export default function HomeScreen() {
         contentContainerStyle={styles.listContainer}
         ListEmptyComponent={renderEmptyState}
       />
+      
+      {/* Banner publicitario - pequeño y no intrusivo */}
+      <AdBanner style={styles.adBannerContainer} />
     </SafeAreaView>
   );
 }
@@ -170,6 +254,17 @@ const styles = StyleSheet.create({
   subtitle: {
     fontSize: 16,
     color: '#666',
+  },
+  statsContainer: {
+    marginTop: 8,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: '#e9ecef',
+  },
+  statsText: {
+    fontSize: 14,
+    color: '#007AFF',
+    fontWeight: '500',
   },
   searchContainer: {
     flexDirection: 'row',
@@ -223,5 +318,10 @@ const styles = StyleSheet.create({
     color: '#999',
     textAlign: 'center',
     lineHeight: 20,
+  },
+  adBannerContainer: {
+    backgroundColor: '#f8f9fa',
+    borderTopWidth: 1,
+    borderTopColor: '#e9ecef',
   },
 });

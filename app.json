@@ -7,6 +7,7 @@
     "icon": "./assets/images/icon.png",
     "scheme": "professor-rating-app",
     "userInterfaceStyle": "automatic",
+    "jsEngine": "hermes",
     "splash": {
       "image": "./assets/images/splash.png",
       "resizeMode": "contain",
@@ -16,7 +17,8 @@
       "**/*"
     ],
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+       "jsEngine": "jsc"
     },
     "android": {
       "adaptiveIcon": {
