@@ -1,0 +1,120 @@
+{
+  "professors": [
+    {
+      "name": "Dr. María González",
+      "average_rating": "4.5",
+      "grade_average": "3.8",
+      "num_ratings": "45",
+      "recommendation": "95%",
+      "comments": [
+        {
+          "course": "Cálculo I",
+          "semester": "2024-1",
+          "text": "Excelente profesora, explica muy bien los conceptos. Sus clases son dinámicas y siempre está dispuesta a ayudar.",
+          "rating": "5",
+          "grade": "A",
+          "pros": "Explica muy bien, paciente, disponible para consultas",
+          "cons": "A veces los exámenes son un poco difíciles",
+          "difficulty": "3"
+        },
+        {
+          "course": "Cálculo II",
+          "semester": "2024-2",
+          "text": "La profesora González hace que las matemáticas sean comprensibles. Muy recomendada.",
+          "rating": "4",
+          "grade": "3",
+          "pros": "Metodología clara, ejemplos prácticos",
+          "cons": "Habla un poco rápido",
+          "difficulty": "4"
+        }
+      ]
+    },
+    {
+      "name": "Prof. Carlos Ramírez",
+      "average_rating": "3.8",
+      "grade_average": "B",
+      "num_ratings": "32",
+      "recommendation": "78%",
+      "comments": [
+        {
+          "course": "Física General",
+          "semester": "2024-1",
+          "text": "Buen profesor, pero sus clases pueden ser un poco monótonas. Los laboratorios están bien organizados.",
+          "rating": "4",
+          "grade": "2",
+          "pros": "Conoce mucho del tema, laboratorios organizados",
+          "cons": "Clases un poco aburridas, no siempre disponible",
+          "difficulty": "4"
+        },
+        {
+          "course": "Mecánica Clásica",
+          "semester": "2023-2",
+          "text": "Profesor competente pero poco carismático. Los exámenes son justos.",
+          "rating": "3",
+          "grade": "4",
+          "pros": "Exámenes justos, contenido completo",
+          "cons": "Falta de carisma, explicaciones confusas",
+          "difficulty": "5"
+        }
+      ]
+    },
+    {
+      "name": "Dra. Ana Morales",
+      "average_rating": "4.8",
+      "grade_average": "4",
+      "num_ratings": "67",
+      "recommendation": "98%",
+      "comments": [
+        {
+          "course": "Química Orgánica",
+          "semester": "2024-1",
+          "text": "La mejor profesora de química que he tenido. Hace que un tema complejo sea fácil de entender.",
+          "rating": "5",
+          "grade": "3",
+          "pros": "Explicaciones claras, muy organizada, siempre ayuda",
+          "cons": "Ninguno destacable",
+          "difficulty": "3"
+        },
+        {
+          "course": "Bioquímica",
+          "semester": "2024-2",
+          "text": "Increíble profesora. Sus clases son muy interactivas y aprende uno mucho.",
+          "rating": "5",
+          "grade": "A-",
+          "pros": "Interactiva, conocimiento profundo, motivadora",
+          "cons": "Requiere mucho estudio",
+          "difficulty": "4"
+        }
+      ]
+    },
+    {
+      "name": "Prof. Luis Torres",
+      "average_rating": "2.9",
+      "grade_average": "C",
+      "num_ratings": "28",
+      "recommendation": "45%",
+      "comments": [
+        {
+          "course": "Programación I",
+          "semester": "2024-1",
+          "text": "No explica bien, asume que ya sabes programar. Muy frustrante para principiantes.",
+          "rating": "2",
+          "grade": "C-",
+          "pros": "Conoce del tema",
+          "cons": "No explica bien, poco paciente, no disponible",
+          "difficulty": "5"
+        },
+        {
+          "course": "Algoritmos",
+          "semester": "2023-2",
+          "text": "Difícil de seguir sus explicaciones. Los exámenes son muy complicados.",
+          "rating": "3",
+          "grade": "C",
+          "pros": "Contenido actualizado",
+          "cons": "Explicaciones confusas, exámenes muy difíciles",
+          "difficulty": "5"
+        }
+      ]
+    }
+  ]
+}
